@@ -16,7 +16,7 @@ namespace KatanaSlice.KatanaData
         public Vector3[] OriginalVertices { get; set; }
         public int[] OriginalTriangles { get; set; }
         public DateTime CachedTime { get; set; }
-
+        public Transform MeshTransform { get; set; }
         public KatanaCachedMeshData()
         {
             Triangles = new List<Triangle>();

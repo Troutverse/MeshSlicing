@@ -22,14 +22,12 @@ namespace KatanaSlice.KatanaRay
         public List<Vector3> FrontHitPoints { get; private set; } = new List<Vector3>();
         public List<Vector3> BackHitPoints { get; private set; } = new List<Vector3>();
 
-        // ⭐ 타겟 추적 (public으로!)
         public GameObject CurrentTarget { get; private set; }
         public bool HasFrontHit { get; private set; }
         public bool HasBackHit { get; private set; }
 
         void Update()
         {
-            // 프레임 시작 시 초기화
             HasFrontHit = false;
             HasBackHit = false;
 
@@ -67,24 +65,12 @@ namespace KatanaSlice.KatanaRay
         {
             GameObject hitObject = hit.collider.gameObject;
 
-            // CurrentTarget 설정
-            if (CurrentTarget == null)
-            {
-                CurrentTarget = hitObject;
-                Debug.Log($"🎯 새 타겟: {hitObject.name}");
-            }
-            else if (CurrentTarget != hitObject)
-            {
-                // 다른 오브젝트는 무시 (현재 타겟에만 집중)
-                return;
-            }
+            if (CurrentTarget == null) CurrentTarget = hitObject;
+            else if (CurrentTarget != hitObject) return;
 
             int triIndex = hit.triangleIndex;
 
-            if (!HitTriangles.Contains(triIndex))
-            {
-                HitTriangles.Add(triIndex);
-            }
+            if (!HitTriangles.Contains(triIndex)) HitTriangles.Add(triIndex);
 
             if (!hitDataDict.ContainsKey(triIndex))
             {
@@ -107,30 +93,18 @@ namespace KatanaSlice.KatanaRay
 
         private void OnDrawGizmos()
         {
-            if (_katanaRay == null) return;
-
-            // Front Ray (노란색)
             Gizmos.color = Color.yellow;
             Vector3 rayStart = _katanaRay.position;
             Vector3 rayEnd = rayStart + _katanaRay.forward * _katanaRayLength;
             Gizmos.DrawLine(rayStart, rayEnd);
             Gizmos.DrawWireSphere(rayStart, 0.02f);
 
-            // Back Ray (빨간색)
             Gizmos.color = Color.red;
             Vector3 backRayStart = _katanaRay.position + _katanaRay.forward * _katanaRayLength;
             Vector3 backRayEnd = backRayStart - _katanaRay.forward * _katanaRayLength;
             Gizmos.DrawLine(backRayStart, backRayEnd);
             Gizmos.DrawWireSphere(backRayStart, 0.02f);
 
-            // 현재 타겟 표시 (초록색 박스)
-            if (CurrentTarget != null)
-            {
-                Gizmos.color = Color.green;
-                Gizmos.DrawWireCube(CurrentTarget.transform.position, CurrentTarget.transform.localScale);
-            }
-
-            // ⭐⭐⭐ Hit된 삼각형 그리기 (Cyan 색) ⭐⭐⭐
             if (CurrentTarget != null && HitTriangles.Count > 0)
             {
                 MeshFilter meshFilter = CurrentTarget.GetComponent<MeshFilter>();
@@ -160,20 +134,6 @@ namespace KatanaSlice.KatanaRay
                         Gizmos.DrawLine(p2, p0);
                     }
                 }
-            }
-
-            // ⭐⭐⭐ Front Hit Points (파란색 구) ⭐⭐⭐
-            Gizmos.color = Color.blue;
-            foreach (Vector3 point in FrontHitPoints)
-            {
-                Gizmos.DrawSphere(point, 0.02f);
-            }
-
-            // ⭐⭐⭐ Back Hit Points (빨간색 구) ⭐⭐⭐
-            Gizmos.color = Color.red;
-            foreach (Vector3 point in BackHitPoints)
-            {
-                Gizmos.DrawSphere(point, 0.02f);
             }
         }
     }

@@ -30,13 +30,11 @@ namespace KatanaSlice.KatanaCore
         // 현재 슬라이스 컨텍스트
         private KatanaSliceContext _currentContext;
 
+
         void Awake()
         {
             // 싱글톤
-            if (Instance == null)
-            {
-                Instance = this;
-            }
+            if (Instance == null) Instance = this;
             else
             {
                 Destroy(gameObject);
@@ -66,15 +64,8 @@ namespace KatanaSlice.KatanaCore
         /// </summary>
         private void OnPenetrationCompleted(GameObject target)
         {
-            if (target == null)
-            {
-                Debug.LogError("❌ Target이 null입니다!");
-                return;
-            }
+            Debug.Log($"슬라이스 시작: {target.name}");
 
-            Debug.Log($"🔪 관통 완료, 자동 슬라이스 시작: {target.name}");
-
-            // 자동 슬라이스 실행
             ExecuteAutoSlice(target);
         }
 
@@ -89,7 +80,6 @@ namespace KatanaSlice.KatanaCore
             // 2. 데이터 검증
             if (!ValidateSliceData(_currentContext))
             {
-                Debug.LogWarning("⚠️ 슬라이스 데이터 검증 실패");
                 ClearCurrentSlice();
                 return;
             }
@@ -103,7 +93,8 @@ namespace KatanaSlice.KatanaCore
             // 4. 그룹 검증
             if (_currentContext.Grouper.GroupA.Count == 0 || _currentContext.Grouper.GroupB.Count == 0)
             {
-                Debug.LogWarning("⚠️ 그룹핑 실패 (한쪽 그룹이 비어있음)");
+                Debug.LogWarning("그룹핑 실패");
+                Destroy(target); // 임시적으로 삭제
                 ClearCurrentSlice();
                 return;
             }
@@ -120,14 +111,11 @@ namespace KatanaSlice.KatanaCore
                     // 6. 원본 삭제
                     Destroy(target);
                 }
-                else
-                {
-                    Debug.LogError("❌ 슬라이스 실행 중 오류 발생");
-                }
+
             }
             catch (System.Exception e)
             {
-                Debug.LogError($"❌ 슬라이스 예외 발생: {e.Message}\n{e.StackTrace}");
+                Debug.LogError($"슬라이스 예외 : {e.Message}\n{e.StackTrace}");
             }
 
             // 7. 정리
@@ -140,11 +128,6 @@ namespace KatanaSlice.KatanaCore
         private KatanaSliceContext PrepareContext(GameObject target)
         {
             MeshFilter meshFilter = target.GetComponent<MeshFilter>();
-            if (meshFilter == null)
-            {
-                Debug.LogError($"❌ MeshFilter가 없습니다: {target.name}");
-                return null;
-            }
 
             // Triangle 데이터 가져오기 (캐시 활용)
             int instanceID = target.GetInstanceID();
@@ -174,16 +157,15 @@ namespace KatanaSlice.KatanaCore
             // 캐시에 있으면 반환
             if (_meshCache.ContainsKey(instanceID))
             {
-                Debug.Log($"📦 Triangle 캐시 사용: {instanceID}");
                 return _meshCache[instanceID];
             }
 
             // 새로 생성
-            Debug.Log($"🔨 Triangle 데이터 생성 중: {meshFilter.gameObject.name}");
             KatanaCachedMeshData data = new KatanaCachedMeshData();
             data.Triangles = BuildTriangleData(meshFilter);
             data.OriginalVertices = meshFilter.sharedMesh.vertices;
             data.OriginalTriangles = meshFilter.sharedMesh.triangles;
+            data.MeshTransform = meshFilter.transform;
 
             _meshCache[instanceID] = data;
             return data;
@@ -274,19 +256,16 @@ namespace KatanaSlice.KatanaCore
         {
             if (context == null)
             {
-                Debug.LogWarning("Context가 null입니다");
                 return false;
             }
 
             if (context.HitTriangles.Count < 2)
             {
-                Debug.LogWarning($"Hit Triangle 개수 부족: {context.HitTriangles.Count} (최소 2개 필요)");
                 return false;
             }
 
             if (context.FrontHitPoints.Count == 0 && context.BackHitPoints.Count == 0)
             {
-                Debug.LogWarning("Hit Points가 없습니다");
                 return false;
             }
 
@@ -309,7 +288,6 @@ namespace KatanaSlice.KatanaCore
         public void ClearCache()
         {
             _meshCache.Clear();
-            Debug.Log("🗑️ Triangle 캐시 초기화");
         }
 
         void OnDestroy()
@@ -319,5 +297,6 @@ namespace KatanaSlice.KatanaCore
                 _penetrationTracker.OnPenetrationCompleted -= OnPenetrationCompleted;
             }
         }
+
     }
 }

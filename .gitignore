@@ -64,3 +64,5 @@ sysinfo.txt
 # Crashlytics generated file
 crashlytics-build.properties
 
+/[Aa]ssets/Model
+/[Aa]ssets/MyAssets

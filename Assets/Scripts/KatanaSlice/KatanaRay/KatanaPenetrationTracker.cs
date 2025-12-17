@@ -32,7 +32,6 @@ namespace KatanaSlice.KatanaRay
                 if (_data.Target == null)
                 {
                     _data.Activate(currentTarget);
-                    Debug.Log($"🎯 타겟 등록: {currentTarget.name}");
                 }
                 // 같은 타겟 계속 Hit
                 else if (_data.Target == currentTarget)
@@ -42,7 +41,6 @@ namespace KatanaSlice.KatanaRay
                 // 다른 타겟으로 전환 (이전 것 무시)
                 else
                 {
-                    Debug.LogWarning($"⚠️ 타겟 전환: {_data.Target.name} → {currentTarget.name}");
                     _data.Activate(currentTarget);
                 }
             }
@@ -50,14 +48,9 @@ namespace KatanaSlice.KatanaRay
             else if (!hasAnyHit && _data.IsActive)
             {
                 // 최소 프레임 체크 (너무 짧은 관통 무시)
-                if (_data.FrameCount >= 2)
+                if (_data.FrameCount >= 0.2)
                 {
-                    Debug.Log($"✅ 관통 완료: {_data.Target.name} ({_data.FrameCount} frames)");
                     OnPenetrationCompleted?.Invoke(_data.Target);
-                }
-                else
-                {
-                    Debug.LogWarning($"⚠️ 관통 시간 부족: {_data.FrameCount} frames (최소 2 필요)");
                 }
 
                 _data.Reset();
